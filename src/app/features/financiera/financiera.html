@@ -1,1 +1,471 @@
-<p>financiera works!</p>
+<div class="page-header">
+  <div>
+    <h1>Gestión Financiera</h1>
+    <p class="subtitle">Centralización de presupuestos, facturación, pagos y deudas de cada servicio.</p>
+  </div>
+  @if (activeTab === 'presupuestos') {
+    <button type="button" class="primary-btn" (click)="openCreatePresupuesto()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Nuevo Presupuesto
+    </button>
+  } @else if (activeTab === 'facturacion') {
+    <button type="button" class="primary-btn" (click)="openCreateFactura()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Nueva Factura
+    </button>
+  } @else if (activeTab === 'pagos') {
+    <button type="button" class="primary-btn" (click)="openCreatePago()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Registrar Pago
+    </button>
+  }
+</div>
+
+<div class="summary-row">
+  <div class="summary-card">
+    <div class="label">Facturado este mes</div>
+    <div class="value">S/ {{ facturadoEsteMes | number: '1.2-2' }}</div>
+  </div>
+  <div class="summary-card ok">
+    <div class="label">Cobrado</div>
+    <div class="value">S/ {{ totalCobrado | number: '1.2-2' }}</div>
+  </div>
+  <div class="summary-card warn">
+    <div class="label">Por cobrar</div>
+    <div class="value">S/ {{ totalPorCobrar | number: '1.2-2' }}</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Presupuestos pendientes</div>
+    <div class="value">{{ presupuestosPendientes }}</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button type="button" [class.active]="activeTab === 'presupuestos'" (click)="setTab('presupuestos')">Presupuestos y Cotizaciones</button>
+  <button type="button" [class.active]="activeTab === 'facturacion'" (click)="setTab('facturacion')">Facturación</button>
+  <button type="button" [class.active]="activeTab === 'pagos'" (click)="setTab('pagos')">Registro de Pagos</button>
+  <button type="button" [class.active]="activeTab === 'deudas'" (click)="setTab('deudas')">Control de Deudas</button>
+</div>
+
+@if (errorMsg) {
+  <div class="alert">{{ errorMsg }}</div>
+}
+
+<div class="toolbar">
+  <app-search-bar
+    placeholder="Buscar por cliente o difunto..."
+    [value]="searchText"
+    (valueChange)="onSearchChange($event)"
+  />
+  @if (activeTab === 'presupuestos') {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los estados</option>
+      <option value="PENDIENTE">Pendiente</option>
+      <option value="APROBADO">Aprobado</option>
+      <option value="RECHAZADO">Rechazado</option>
+    </select>
+  } @else if (activeTab === 'facturacion') {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los estados</option>
+      <option value="EMITIDA">Emitida</option>
+      <option value="ANULADA">Anulada</option>
+    </select>
+  } @else if (activeTab === 'pagos') {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los métodos</option>
+      <option value="EFECTIVO">Efectivo</option>
+      <option value="TARJETA">Tarjeta</option>
+      <option value="TRANSFERENCIA">Transferencia</option>
+    </select>
+  } @else {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los estados</option>
+      <option value="pendiente">Pendiente</option>
+      <option value="pagado">Pagado</option>
+    </select>
+  }
+</div>
+
+<!-- ===== Presupuestos ===== -->
+@if (activeTab === 'presupuestos') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (presupuestosFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron presupuestos con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Difunto</th>
+            <th>Monto estimado</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of presupuestosFiltrados; track item.idCotizacion) {
+            <tr>
+              <td class="name-cell">{{ nombreClienteDeServicio(item.idServicio) }}</td>
+              <td>{{ nombreDifuntoDeServicio(item.idServicio) }}</td>
+              <td class="num">S/ {{ item.montoEstimado | number: '1.2-2' }}</td>
+              <td>{{ item.fechaCotizacion ? (item.fechaCotizacion | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td>
+                <span class="badge" [class]="'estado-' + item.estado.toLowerCase()">
+                  {{ item.estado === 'PENDIENTE' ? 'Pendiente' : item.estado === 'APROBADO' ? 'Aprobado' : 'Rechazado' }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" (click)="openEditPresupuesto(item)" aria-label="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+                @if (item.estado === 'PENDIENTE' || item.estado === 'APROBADO') {
+                  <button type="button" class="icon-btn convert" (click)="convertirAFactura(item)" aria-label="Convertir a factura">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Facturación ===== -->
+@if (activeTab === 'facturacion') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (comprobantesFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron comprobantes con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>N° Comprobante</th>
+            <th>Cliente</th>
+            <th>Servicio asociado</th>
+            <th>IGV</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of comprobantesFiltrados; track item.idComprobante) {
+            <tr>
+              <td class="name-cell">{{ item.numeroComprobante || ('Comprobante #' + item.idComprobante) }}</td>
+              <td>{{ nombreClienteDeServicio(item.idServicio) }}</td>
+              <td>{{ nombreDifuntoDeServicio(item.idServicio) }}</td>
+              <td class="num">S/ {{ (item.igv || 0) | number: '1.2-2' }}</td>
+              <td class="num strong">S/ {{ item.total | number: '1.2-2' }}</td>
+              <td>
+                <span class="badge" [class]="item.estado === 'EMITIDA' ? 'estado-emitida' : 'estado-anulada'">
+                  {{ item.estado === 'EMITIDA' ? 'Emitida' : 'Anulada' }}
+                </span>
+              </td>
+              <td class="actions-cell"></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Pagos ===== -->
+@if (activeTab === 'pagos') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (pagosFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron pagos con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Comprobante</th>
+            <th>Cliente</th>
+            <th>Fecha</th>
+            <th>Monto pagado</th>
+            <th>Método</th>
+            <th>Saldo restante</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of pagosFiltrados; track item.idPago) {
+            <tr>
+              <td class="name-cell">{{ comprobanteDe(item.idComprobante)?.numeroComprobante || ('Comprobante #' + item.idComprobante) }}</td>
+              <td>
+                @if (comprobanteDe(item.idComprobante); as c) {
+                  {{ nombreClienteDeServicio(c.idServicio) }}
+                }
+              </td>
+              <td>{{ item.fechaPago ? (item.fechaPago | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td class="num">S/ {{ item.monto | number: '1.2-2' }}</td>
+              <td>{{ item.metodoPago === 'EFECTIVO' ? 'Efectivo' : item.metodoPago === 'TARJETA' ? 'Tarjeta' : 'Transferencia' }}</td>
+              <td>
+                <span class="badge" [class]="saldoTrasPago(item) > 0 ? 'estado-pendiente' : 'estado-pagado'">
+                  S/ {{ saldoTrasPago(item) | number: '1.2-2' }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Deudas ===== -->
+@if (activeTab === 'deudas') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (deudasFiltradas.length === 0) {
+      <div class="empty-state">No se encontraron registros con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Comprobante</th>
+            <th>Monto total</th>
+            <th>Pagado</th>
+            <th>Saldo pendiente</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of deudasFiltradas; track item.idComprobante) {
+            <tr>
+              <td class="name-cell">{{ nombreClienteDeServicio(item.idServicio) }}</td>
+              <td>{{ item.numeroComprobante || ('Comprobante #' + item.idComprobante) }}</td>
+              <td class="num">S/ {{ item.total | number: '1.2-2' }}</td>
+              <td class="num">S/ {{ pagadoDeComprobante(item.idComprobante) | number: '1.2-2' }}</td>
+              <td class="num strong">S/ {{ ((item.total || 0) - pagadoDeComprobante(item.idComprobante)) | number: '1.2-2' }}</td>
+              <td>
+                @if (((item.total || 0) - pagadoDeComprobante(item.idComprobante)) > 0.009) {
+                  <span class="badge estado-pendiente">Pendiente</span>
+                } @else {
+                  <span class="badge estado-pagado">Pagado</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Modal Presupuesto ===== -->
+<app-modal [open]="presupuestoModalOpen" [title]="editingCotizacionId ? 'Editar presupuesto' : 'Nuevo presupuesto'" (closed)="closePresupuestoModal()">
+  <form [formGroup]="presupuestoForm" (ngSubmit)="submitPresupuesto()" novalidate class="financiera-form">
+    <div class="field cliente-field">
+      <label for="difuntoQueryPres">Difunto</label>
+      <input
+        id="difuntoQueryPres"
+        type="text"
+        [value]="difuntoQuery"
+        (input)="onDifuntoQueryChange($any($event.target).value)"
+        (focus)="difuntoDropdownOpen = true"
+        (blur)="onDifuntoBlur()"
+        placeholder="Buscar difunto por nombre o DNI..."
+        autocomplete="off"
+      />
+      @if (difuntoDropdownOpen && filteredDifuntos.length > 0) {
+        <ul class="cliente-dropdown">
+          @for (d of filteredDifuntos; track d.idDifunto) {
+            <li (click)="selectDifunto(d)">
+              <span class="cliente-nombre">{{ d.nombres }} {{ d.apellidos }}</span>
+              <span class="cliente-dni">DNI {{ d.dni || '—' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="montoEstimado">Monto estimado (S/)</label>
+        <input id="montoEstimado" type="number" min="0" step="0.01" formControlName="montoEstimado" />
+      </div>
+      <div class="field">
+        <label for="fechaCotizacion">Fecha (opcional)</label>
+        <input id="fechaCotizacion" type="datetime-local" formControlName="fechaCotizacion" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="estadoPresupuesto">Estado</label>
+      <select id="estadoPresupuesto" formControlName="estado">
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="APROBADO">Aprobado</option>
+        <option value="RECHAZADO">Rechazado</option>
+      </select>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closePresupuestoModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- ===== Modal Factura ===== -->
+<app-modal [open]="facturaModalOpen" [title]="editingComprobanteId ? 'Editar comprobante' : 'Nueva factura'" (closed)="closeFacturaModal()">
+  <form [formGroup]="facturaForm" (ngSubmit)="submitFactura()" novalidate class="financiera-form">
+    <div class="field cliente-field">
+      <label for="difuntoQueryFact">Difunto</label>
+      <input
+        id="difuntoQueryFact"
+        type="text"
+        [value]="difuntoQuery"
+        (input)="onDifuntoQueryChange($any($event.target).value)"
+        (focus)="difuntoDropdownOpen = true"
+        (blur)="onDifuntoBlur()"
+        placeholder="Buscar difunto por nombre o DNI..."
+        autocomplete="off"
+      />
+      @if (difuntoDropdownOpen && filteredDifuntos.length > 0) {
+        <ul class="cliente-dropdown">
+          @for (d of filteredDifuntos; track d.idDifunto) {
+            <li (click)="selectDifunto(d)">
+              <span class="cliente-nombre">{{ d.nombres }} {{ d.apellidos }}</span>
+              <span class="cliente-dni">DNI {{ d.dni || '—' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="tipoComprobante">Tipo</label>
+        <select id="tipoComprobante" formControlName="tipoComprobante">
+          <option value="BOLETA">Boleta</option>
+          <option value="FACTURA">Factura</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="numeroComprobante">N° Comprobante (opcional)</label>
+        <input id="numeroComprobante" type="text" formControlName="numeroComprobante" placeholder="F001-00234" />
+      </div>
+    </div>
+
+    @if (facturaForm.controls.tipoComprobante.value === 'FACTURA') {
+      <div class="grid-2">
+        <div class="field">
+          <label for="ruc">RUC</label>
+          <input id="ruc" type="text" formControlName="ruc" placeholder="20123456789" />
+        </div>
+        <div class="field">
+          <label for="razonSocial">Razón social</label>
+          <input id="razonSocial" type="text" formControlName="razonSocial" />
+        </div>
+      </div>
+    }
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="fechaEmision">Fecha de emisión</label>
+        <input id="fechaEmision" type="datetime-local" formControlName="fechaEmision" />
+      </div>
+      <div class="field">
+        <label for="subtotal">Subtotal (S/)</label>
+        <input id="subtotal" type="number" min="0" step="0.01" formControlName="subtotal" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>IGV (18%, calculado)</label>
+        <div class="readonly-value">S/ {{ igvCalculado | number: '1.2-2' }}</div>
+      </div>
+      <div class="field">
+        <label>Total (calculado)</label>
+        <div class="readonly-value strong">S/ {{ totalCalculado | number: '1.2-2' }}</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="estadoFactura">Estado</label>
+      <select id="estadoFactura" formControlName="estado">
+        <option value="EMITIDA">Emitida</option>
+        <option value="ANULADA">Anulada</option>
+      </select>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeFacturaModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- ===== Modal Pago ===== -->
+<app-modal [open]="pagoModalOpen" title="Registrar pago" (closed)="closePagoModal()">
+  <form [formGroup]="pagoForm" (ngSubmit)="submitPago()" novalidate class="financiera-form">
+    <div class="field">
+      <label for="idComprobantePago">Comprobante</label>
+      <select id="idComprobantePago" formControlName="idComprobante">
+        <option [ngValue]="null">Selecciona un comprobante...</option>
+        @for (c of comprobantes; track c.idComprobante) {
+          <option [ngValue]="c.idComprobante">
+            {{ c.numeroComprobante || ('Comprobante #' + c.idComprobante) }} — {{ nombreClienteDeServicio(c.idServicio) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="montoPago">Monto (S/)</label>
+        <input id="montoPago" type="number" min="0.01" step="0.01" formControlName="monto" />
+      </div>
+      <div class="field">
+        <label for="fechaPago">Fecha (opcional)</label>
+        <input id="fechaPago" type="datetime-local" formControlName="fechaPago" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="metodoPago">Método</label>
+        <select id="metodoPago" formControlName="metodoPago">
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TARJETA">Tarjeta</option>
+          <option value="TRANSFERENCIA">Transferencia</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="numeroRecibo">N° Recibo (opcional)</label>
+        <input id="numeroRecibo" type="text" formControlName="numeroRecibo" />
+      </div>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closePagoModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Registrar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<app-success-modal [open]="successOpen" [message]="successMessage" (closed)="successOpen = false" />

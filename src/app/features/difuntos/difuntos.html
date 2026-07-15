@@ -1,1 +1,284 @@
-<p>difuntos works!</p>
+<div class="page-header">
+  <div>
+    <h1>Gestión de Clientes</h1>
+    <p class="subtitle">Registra clientes y difuntos, con seguimiento de cada caso.</p>
+  </div>
+  <button type="button" class="primary-btn" (click)="openCreateModal()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+    Nuevo cliente
+  </button>
+</div>
+
+<div class="toolbar">
+  <app-search-bar
+    placeholder="Buscar por nombre del difunto o cliente responsable..."
+    [value]="searchText"
+    (valueChange)="onSearchChange($event)"
+  />
+  <select class="filter-select" [value]="filterServicio" (change)="onFilterServicioChange($any($event.target).value)">
+    <option value="todos">Todos los servicios</option>
+    <option value="EN_VELACION">En velación</option>
+    <option value="CREMACION_PROGRAMADA">Cremación programada</option>
+    <option value="INHUMADO">Inhumado</option>
+    <option value="SIN_SERVICIO">Sin servicio asignado</option>
+  </select>
+</div>
+
+@if (errorMsg) {
+  <div class="alert">{{ errorMsg }}</div>
+}
+
+<div class="table-card">
+  @if (loading) {
+    <div class="empty-state">Cargando…</div>
+  } @else if (filtered.length === 0) {
+    <div class="empty-state">
+      @if (searchText) {
+        No se encontraron resultados para "{{ searchText }}".
+      } @else {
+        Aún no hay difuntos registrados.
+      }
+    </div>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Difunto</th>
+          <th>Fechas</th>
+          <th>Causa de defunción</th>
+          <th>Contacto principal</th>
+          <th>Teléfono</th>
+          <th>Registrado</th>
+          <th>Servicio</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of paged; track item.idDifunto) {
+          <tr>
+            <td class="name-cell">
+              <div class="full-name">{{ item.nombres }} {{ item.apellidos }}</div>
+              <div class="sub">DNI {{ item.dni || '—' }}</div>
+            </td>
+            <td class="fechas">
+              Nac. {{ item.fechaNacimiento ? (item.fechaNacimiento | date: 'dd/MM/yyyy') : '—' }}
+              <div class="sub">Def. {{ item.fechaDefuncion | date: 'dd/MM/yyyy' }}</div>
+            </td>
+            <td class="causa" [class.empty]="!item.causaDefuncion">
+              {{ item.causaDefuncion || 'No especificada' }}
+            </td>
+            <td class="contacto">
+              {{ clienteDe(item.idCliente) ? (clienteDe(item.idCliente)!.nombres + ' ' + clienteDe(item.idCliente)!.apellidos) : 'Cliente #' + item.idCliente }}
+            </td>
+            <td>{{ clienteDe(item.idCliente)?.telefono || '—' }}</td>
+            <td>{{ item.fechaCreacion | date: 'dd/MM/yyyy' }}</td>
+            <td>
+              <span class="badge-servicio" [class]="servicioClase(item.idDifunto)">
+                {{ servicioLabel(item.idDifunto) }}
+              </span>
+            </td>
+            <td class="actions-cell">
+              <button type="button" class="icon-btn" (click)="openEditModal(item)" aria-label="Ver / editar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                  <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
+              </button>
+              <button type="button" class="icon-btn danger" (click)="confirmDelete(item)" aria-label="Eliminar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <app-pagination [page]="page" [pageSize]="pageSize" [total]="filtered.length" (pageChange)="onPageChange($event)" />
+  }
+</div>
+
+<!-- Modal crear/editar -->
+<app-modal [open]="modalOpen" [title]="editingId ? 'Editar registro' : 'Nuevo cliente y difunto'" (closed)="closeModal()">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="difunto-form">
+
+    <div class="section-title">Cliente responsable</div>
+
+    @if (!editingId) {
+      <div class="mode-toggle">
+        <button type="button" [class.active]="clienteMode === 'buscar'" (click)="setClienteMode('buscar')">
+          Cliente existente
+        </button>
+        <button type="button" [class.active]="clienteMode === 'nuevo'" (click)="setClienteMode('nuevo')">
+          Registrar nuevo cliente
+        </button>
+      </div>
+    }
+
+    @if (clienteMode === 'buscar') {
+      <div class="field cliente-field">
+        <label for="clienteQuery">Buscar cliente</label>
+        <input
+          id="clienteQuery"
+          type="text"
+          [value]="clienteQuery"
+          (input)="onClienteQueryChange($any($event.target).value)"
+          (focus)="clienteDropdownOpen = true"
+          (blur)="onClienteBlur()"
+          placeholder="Buscar por nombre o DNI..."
+          autocomplete="off"
+        />
+        @if (clienteDropdownOpen && filteredClientes.length > 0) {
+          <ul class="cliente-dropdown">
+            @for (c of filteredClientes; track c.idCliente) {
+              <li (click)="selectCliente(c)">
+                <span class="cliente-nombre">{{ c.nombres }} {{ c.apellidos }}</span>
+                <span class="cliente-dni">DNI {{ c.dni }}</span>
+              </li>
+            }
+          </ul>
+        }
+        @if (form.controls.idCliente.invalid && form.controls.idCliente.touched) {
+          <div class="error-msg">Selecciona un cliente.</div>
+        }
+      </div>
+    } @else {
+      <div class="grid-2">
+        <div class="field">
+          <label for="clienteNombres">Nombres</label>
+          <input id="clienteNombres" type="text" formControlName="clienteNombres" placeholder="Jhon" />
+          @if (form.controls.clienteNombres.invalid && form.controls.clienteNombres.touched) {
+            <div class="error-msg">Ingresa un nombre válido.</div>
+          }
+        </div>
+        <div class="field">
+          <label for="clienteApellidos">Apellidos</label>
+          <input id="clienteApellidos" type="text" formControlName="clienteApellidos" placeholder="Mendoza Ruiz" />
+          @if (form.controls.clienteApellidos.invalid && form.controls.clienteApellidos.touched) {
+            <div class="error-msg">Ingresa un apellido válido.</div>
+          }
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="clienteDni">DNI</label>
+          <input id="clienteDni" type="text" formControlName="clienteDni" placeholder="45678912" />
+          @if (form.controls.clienteDni.invalid && form.controls.clienteDni.touched) {
+            <div class="error-msg">El DNI debe tener entre 8 y 10 dígitos.</div>
+          }
+        </div>
+        <div class="field">
+          <label for="clienteTelefono">Teléfono (opcional)</label>
+          <input id="clienteTelefono" type="text" formControlName="clienteTelefono" placeholder="982985184" />
+          @if (form.controls.clienteTelefono.invalid && form.controls.clienteTelefono.touched) {
+            <div class="error-msg">El teléfono debe tener entre 7 y 15 dígitos.</div>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="section-title">Datos del difunto</div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="nombres">Nombres</label>
+        <input id="nombres" type="text" formControlName="nombres" placeholder="Juan Carlos" />
+        @if (form.controls.nombres.invalid && form.controls.nombres.touched) {
+          <div class="error-msg">Ingresa un nombre válido (solo letras).</div>
+        }
+      </div>
+
+      <div class="field">
+        <label for="apellidos">Apellidos</label>
+        <input id="apellidos" type="text" formControlName="apellidos" placeholder="Pérez Gómez" />
+        @if (form.controls.apellidos.invalid && form.controls.apellidos.touched) {
+          <div class="error-msg">Ingresa un apellido válido (solo letras).</div>
+        }
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="dni">DNI (opcional)</label>
+        <input id="dni" type="text" formControlName="dni" placeholder="12345678" />
+        @if (form.controls.dni.invalid && form.controls.dni.touched) {
+          <div class="error-msg">El DNI debe tener entre 8 y 10 dígitos.</div>
+        }
+      </div>
+
+      <div class="field">
+        <label for="fechaNacimiento">Fecha de nacimiento (opcional)</label>
+        <input id="fechaNacimiento" type="date" formControlName="fechaNacimiento" />
+        @if (form.controls.fechaNacimiento.invalid && form.controls.fechaNacimiento.touched) {
+          <div class="error-msg">Debe ser una fecha anterior a hoy.</div>
+        }
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="fechaDefuncion">Fecha de defunción</label>
+        <input id="fechaDefuncion" type="date" formControlName="fechaDefuncion" />
+        @if (form.controls.fechaDefuncion.invalid && form.controls.fechaDefuncion.touched) {
+          <div class="error-msg">La fecha de defunción es obligatoria y no puede ser futura.</div>
+        }
+      </div>
+
+      <div class="field">
+        <label for="lugarDefuncion">Lugar de defunción (opcional)</label>
+        <input id="lugarDefuncion" type="text" formControlName="lugarDefuncion" placeholder="Clínica San José" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="causaDefuncion">Causa de defunción (opcional)</label>
+      <input id="causaDefuncion" type="text" formControlName="causaDefuncion" placeholder="Paro cardiorrespiratorio" />
+    </div>
+
+    <div class="section-title">Servicio funerario</div>
+    <div class="field">
+      <label for="tipoServicio">Tipo de servicio</label>
+      <select id="tipoServicio" formControlName="tipoServicio">
+        <option value="" disabled>Selecciona un tipo de servicio...</option>
+        <option value="VELACION">Velación</option>
+        <option value="CREMACION">Cremación</option>
+        <option value="INHUMACION">Inhumación</option>
+      </select>
+      @if (form.controls.tipoServicio.invalid && form.controls.tipoServicio.touched) {
+        <div class="error-msg">Selecciona el tipo de servicio funerario.</div>
+      }
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">
+        {{ saving ? 'Guardando…' : (editingId ? 'Guardar cambios' : 'Registrar') }}
+      </button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- Modal confirmación de eliminación -->
+<app-modal [open]="deletingItem !== null" title="Eliminar difunto" (closed)="cancelDelete()">
+  @if (deletingItem) {
+    <p class="confirm-text">
+      ¿Seguro que deseas eliminar a <strong>{{ deletingItem.nombres }} {{ deletingItem.apellidos }}</strong>?
+      Esta acción marcará el registro como inactivo.
+    </p>
+  }
+  <div class="form-actions">
+    <button type="button" class="secondary-btn" (click)="cancelDelete()">Cancelar</button>
+    <button type="button" class="danger-btn" (click)="eliminar()">Eliminar</button>
+  </div>
+</app-modal>
+
+<app-success-modal [open]="successOpen" [message]="successMessage" (closed)="successOpen = false" />

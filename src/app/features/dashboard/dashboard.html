@@ -1,1 +1,38 @@
-<p>dashboard works!</p>
+<div class="welcome">
+  <h1>
+    @if (usuario) {
+      Bienvenido, {{ usuario.nombres }}
+    } @else {
+      Bienvenido
+    }
+  </h1>
+  <p class="subtitle">Selecciona un módulo para comenzar a trabajar.</p>
+</div>
+
+<div class="cards">
+  <button type="button" class="card" (click)="goToClientes()">
+    <div class="card-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>
+    </div>
+    <div class="card-text">
+      <h3>Gestión de Clientes</h3>
+      <p>Registra clientes y difuntos, con seguimiento de cada caso.</p>
+    </div>
+  </button>
+
+  <div class="card disabled">
+    <div class="card-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+      </svg>
+    </div>
+    <div class="card-text">
+      <h3>Otros módulos</h3>
+      <p>Próximamente: servicios funerarios, financiera y más.</p>
+    </div>
+  </div>
+</div>

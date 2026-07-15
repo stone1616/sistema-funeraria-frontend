@@ -1,0 +1,121 @@
+.sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  background: var(--ink);
+  color: var(--text-ink);
+  display: flex;
+  flex-direction: column;
+  padding: 26px 18px;
+  box-sizing: border-box;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 22px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.brand-icon { width: 34px; height: 34px; flex-shrink: 0; }
+.brand-icon path { fill: none; stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round; }
+.brand-icon circle.ring { fill: none; stroke: var(--ink-2); stroke-width: 2; }
+.brand-icon circle.core { fill: var(--gold); }
+
+.brand-title {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-size: 16px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.brand-sub {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-ink-dim);
+  margin: 2px 0 0;
+}
+
+.nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  color: var(--text-ink-dim);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-item:hover:not(.disabled):not(.active) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-ink);
+}
+
+.nav-item.active {
+  background: rgba(195, 164, 103, 0.12);
+  border-left-color: var(--gold);
+  color: var(--text-ink);
+  font-weight: 600;
+}
+
+.nav-item.active .nav-icon { opacity: 1; color: var(--gold); }
+
+.nav-item.disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.nav-icon svg { width: 17px; height: 17px; }
+
+.logout-block {
+  padding-top: 14px;
+  margin-top: 10px;
+  border-top: 1px solid var(--ink-2);
+}
+
+.logout-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #D08A7B;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.logout-link:hover { background: var(--ink-2); }
+.logout-link svg { width: 16px; height: 16px; flex-shrink: 0; }

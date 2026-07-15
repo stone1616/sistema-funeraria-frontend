@@ -1,1 +1,28 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap');
+
+:root {
+  --ink: #1A1F2B;
+  --ink-2: #232A3A;
+  --page-bg: #F3EFE6;
+  --paper: #FFFFFF;
+  --line: #E7E2D6;
+  --ash: #5B6270;
+  --ash-soft: #99978C;
+  --gold: #C3A467;
+  --gold-soft: #E4D5AE;
+  --sage: #6E8F79;
+  --sage-soft: #DCE6DF;
+  --text-ink: #EDEAE1;
+  --text-ink-dim: #ACB0BC;
+  --danger: #B4614D;
+  --sage-bg: #E6EEE7;
+    --sage-text: #45624E;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: 'Inter', sans-serif;
+}

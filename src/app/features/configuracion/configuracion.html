@@ -1,1 +1,342 @@
-<p>configuracion works!</p>
+<div class="page-header">
+  <div>
+    <h1>Configuración y Usuarios</h1>
+    <p class="subtitle">Administración del sistema y de los usuarios que interactúan con él</p>
+  </div>
+  @if (activeTab === 'usuarios') {
+    <button type="button" class="primary-btn" (click)="openCreate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Nuevo Usuario
+    </button>
+  }
+</div>
+
+@if (errorMsg) {
+  <div class="alert">{{ errorMsg }}</div>
+}
+
+<div class="tabs" role="tablist">
+  <button type="button" [class.active]="activeTab === 'usuarios'" (click)="setTab('usuarios')">Gestión de Usuarios</button>
+  <button type="button" [class.active]="activeTab === 'general'" (click)="setTab('general')">Configuración General</button>
+</div>
+
+@if (activeTab === 'usuarios') {
+  <div class="toolbar">
+    <app-search-bar placeholder="Buscar por nombre o correo..." [value]="searchText" (valueChange)="onSearchChange($event)" />
+    <select class="filter-select" [value]="filterRol" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los roles</option>
+      <option value="ADMIN">Administrador</option>
+      <option value="EMPLEADO">Empleado</option>
+    </select>
+  </div>
+
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando usuarios...</div>
+    } @else if (usuariosFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron usuarios con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Registrado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (u of usuariosFiltrados; track u.idUsuario) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="mini-avatar">{{ iniciales(u) }}</div>
+                  <div>
+                    <div class="full-name">{{ u.nombres || '—' }} {{ u.apellidos || '' }}</div>
+                    <div class="sub">{{ u.cargo || 'Sin cargo asignado' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ u.email }}</td>
+              <td>
+                <span class="badge" [class.badge-gold]="u.rol === 'ADMIN'" [class.badge-slate]="u.rol === 'EMPLEADO'">
+                  {{ rolLabel[u.rol] }}
+                </span>
+              </td>
+              <td>
+                <span class="badge" [class.badge-sage]="u.estado" [class.badge-sin]="!u.estado">
+                  {{ u.estado ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td>{{ u.fechaCreacion | date: 'dd/MM/yyyy' }}</td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" aria-label="Editar" (click)="openEdit(u)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <button type="button" class="icon-btn" [class.danger]="u.estado" [attr.aria-label]="u.estado ? 'Desactivar' : 'Reactivar'" (click)="confirmCambiarEstado(u)">
+                  @if (u.estado) {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/></svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>
+                  }
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+} @else {
+  <form class="settings-grid" [formGroup]="generalForm" (ngSubmit)="guardarConfiguracionGeneral()">
+    <div class="settings-card">
+      <div class="settings-card-header">
+        <h2>Datos de la Funeraria</h2>
+        <p class="card-sub">Información institucional usada en comprobantes y reportes.</p>
+      </div>
+
+      <div class="field">
+        <label for="razonSocial">Razón social</label>
+        <input id="razonSocial" type="text" formControlName="razonSocial" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="ruc">RUC</label>
+          <input id="ruc" type="text" formControlName="ruc" />
+        </div>
+        <div class="field">
+          <label for="telefono">Teléfono</label>
+          <input id="telefono" type="text" formControlName="telefono" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="direccion">Dirección</label>
+        <input id="direccion" type="text" formControlName="direccion" />
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-header">
+        <h2>Plantillas de Documentos</h2>
+        <p class="card-sub">Formato utilizado para generar comprobantes y recibos.</p>
+      </div>
+
+      <ul class="plantilla-list">
+        @for (p of plantillas; track p.id) {
+          <li>
+            <div class="plantilla-info">
+              <span class="plantilla-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+              </span>
+              <div>
+                <div class="plantilla-nombre">{{ p.nombre }}</div>
+                <div class="plantilla-fecha">Última edición: {{ p.ultimaEdicion | date: 'dd/MM/yyyy' }}</div>
+              </div>
+            </div>
+            <button type="button" class="link-btn" (click)="openEditPlantilla(p)">Editar plantilla</button>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-header">
+        <h2>Listas Personalizables</h2>
+        <p class="card-sub">Valores usados en los formularios de registro del sistema.</p>
+      </div>
+
+      <div class="field">
+        <div class="group-label">Causas de defunción</div>
+        <div class="chip-list">
+          @for (c of causasDefuncion; track c) {
+            <span class="chip">
+              {{ c }}
+              <button type="button" (click)="removeFromList('causas', c)" aria-label="Quitar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </span>
+          }
+          @if (addingList === 'causas') {
+            <input
+              class="chip-input"
+              type="text"
+              [(ngModel)]="newListValue"
+              [ngModelOptions]="{standalone: true}"
+              (keydown.enter)="$event.preventDefault(); confirmAddingList()"
+              (blur)="confirmAddingList()"
+              placeholder="Nueva causa..."
+              autofocus
+            />
+          } @else {
+            <button type="button" class="chip chip-add" (click)="startAddingList('causas')">+ Agregar</button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="group-label">Tipos de servicio</div>
+        <div class="chip-list">
+          @for (t of tiposServicio; track t) {
+            <span class="chip">
+              {{ t }}
+              <button type="button" (click)="removeFromList('tipos', t)" aria-label="Quitar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </span>
+          }
+          @if (addingList === 'tipos') {
+            <input
+              class="chip-input"
+              type="text"
+              [(ngModel)]="newListValue"
+              [ngModelOptions]="{standalone: true}"
+              (keydown.enter)="$event.preventDefault(); confirmAddingList()"
+              (blur)="confirmAddingList()"
+              placeholder="Nuevo tipo..."
+              autofocus
+            />
+          } @else {
+            <button type="button" class="chip chip-add" (click)="startAddingList('tipos')">+ Agregar</button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="primary-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        Guardar cambios
+      </button>
+    </div>
+  </form>
+}
+
+<app-modal [open]="modalOpen" [title]="editingId ? 'Editar Usuario' : 'Nuevo Usuario'" (closed)="closeModal()">
+  <form class="config-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="field">
+      <label>Empleado</label>
+      @if (!editingId) {
+        <div class="mode-toggle">
+          <button type="button" [class.active]="personalMode === 'buscar'" (click)="setPersonalMode('buscar')">Empleado existente</button>
+          <button type="button" [class.active]="personalMode === 'nuevo'" (click)="setPersonalMode('nuevo')">Registrar nuevo empleado</button>
+        </div>
+      }
+    </div>
+
+    @if (personalMode === 'buscar') {
+      <div class="field personal-field">
+        <label for="personalQuery">Buscar empleado</label>
+        <input
+          id="personalQuery"
+          type="text"
+          [value]="personalQuery"
+          (input)="onPersonalQueryChange($any($event.target).value)"
+          (focus)="personalDropdownOpen = true"
+          (blur)="onPersonalBlur()"
+          [disabled]="!!editingId"
+          placeholder="Buscar por nombre o DNI..."
+          autocomplete="off"
+        />
+        @if (personalDropdownOpen && filteredPersonal.length > 0) {
+          <ul class="personal-dropdown">
+            @for (p of filteredPersonal; track p.idPersonal) {
+              <li (mousedown)="selectPersonal(p)">
+                <span class="personal-nombre">{{ p.nombres }} {{ p.apellidos }}</span>
+                <span class="personal-dni">{{ p.cargo || p.dni || '' }}</span>
+              </li>
+            }
+          </ul>
+        }
+        @if (form.controls.idPersonal.touched && !form.controls.idPersonal.value) {
+          <span class="error-msg">Selecciona un empleado.</span>
+        }
+      </div>
+    } @else {
+      <div class="grid-2">
+        <div class="field">
+          <label for="personalNombres">Nombres</label>
+          <input id="personalNombres" type="text" formControlName="personalNombres" placeholder="Ej. Juan Carlos" />
+        </div>
+        <div class="field">
+          <label for="personalApellidos">Apellidos</label>
+          <input id="personalApellidos" type="text" formControlName="personalApellidos" placeholder="Ej. Pérez Gómez" />
+        </div>
+        <div class="field">
+          <label for="personalDni">DNI</label>
+          <input id="personalDni" type="text" formControlName="personalDni" placeholder="Ej. 12345678" />
+        </div>
+        <div class="field">
+          <label for="personalTelefono">Teléfono</label>
+          <input id="personalTelefono" type="text" formControlName="personalTelefono" placeholder="Ej. 987654321" />
+        </div>
+        <div class="field full">
+          <label for="personalCargo">Cargo</label>
+          <input id="personalCargo" type="text" formControlName="personalCargo" placeholder="Ej. Asesor de servicios" />
+        </div>
+      </div>
+    }
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="email">Correo</label>
+        <input id="email" type="email" formControlName="email" placeholder="correo@blancaflor.com" />
+      </div>
+      <div class="field">
+        <label for="rol">Rol</label>
+        <select id="rol" formControlName="rol">
+          <option value="EMPLEADO">Empleado</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+      </div>
+      @if (!editingId) {
+        <div class="field full">
+          <label for="password">Contraseña</label>
+          <input id="password" type="password" formControlName="password" placeholder="Mínimo 6 caracteres" />
+        </div>
+      }
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando...' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<app-modal [open]="!!cambiandoEstado" [title]="cambiandoEstado?.estado ? 'Desactivar usuario' : 'Reactivar usuario'" (closed)="cancelCambiarEstado()">
+  @if (cambiandoEstado) {
+    <p class="confirm-text">
+      @if (cambiandoEstado.estado) {
+        ¿Deseas desactivar el acceso de <strong>{{ cambiandoEstado.nombres }} {{ cambiandoEstado.apellidos }}</strong>? No podrá iniciar sesión hasta que se reactive.
+      } @else {
+        ¿Deseas reactivar el acceso de <strong>{{ cambiandoEstado.nombres }} {{ cambiandoEstado.apellidos }}</strong>?
+      }
+    </p>
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="cancelCambiarEstado()">Cancelar</button>
+      <button type="button" class="danger-btn" (click)="aplicarCambioEstado()">
+        {{ cambiandoEstado.estado ? 'Desactivar' : 'Reactivar' }}
+      </button>
+    </div>
+  }
+</app-modal>
+
+<app-modal [open]="plantillaModalOpen" title="Editar plantilla" (closed)="closePlantillaModal()">
+  <form class="config-form" [formGroup]="plantillaForm" (ngSubmit)="guardarPlantilla()" novalidate>
+    <div class="field">
+      <label for="plantillaNombre">Nombre</label>
+      <input id="plantillaNombre" type="text" formControlName="nombre" />
+    </div>
+    <div class="field">
+      <label for="plantillaContenido">Formato / notas</label>
+      <textarea id="plantillaContenido" rows="6" formControlName="contenido" placeholder="Encabezado, pie de página u otras indicaciones para esta plantilla..."></textarea>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closePlantillaModal()">Cancelar</button>
+      <button type="submit" class="primary-btn">Guardar</button>
+    </div>
+  </form>
+</app-modal>
+
+<app-success-modal [open]="successOpen" [message]="successMessage" (closed)="successOpen = false" />

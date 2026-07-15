@@ -1,0 +1,18 @@
+@if (open) {
+  <div class="backdrop" (click)="onBackdropClick()">
+    <div class="dialog" (click)="onDialogClick($event)">
+      <header class="dialog-header">
+        <h2>{{ title }}</h2>
+        <button type="button" class="close-btn" (click)="closed.emit()" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <ng-content />
+      </div>
+    </div>
+  </div>
+}
