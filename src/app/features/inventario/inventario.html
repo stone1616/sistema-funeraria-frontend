@@ -1,1 +1,321 @@
-<p>inventario works!</p>
+<div class="page-header">
+  <div>
+    <h1>Gestión de Inventario</h1>
+    <p class="subtitle">Control de productos, stock y movimientos de ataúdes, urnas e insumos.</p>
+  </div>
+  @if (activeTab === 'productos') {
+    <button type="button" class="primary-btn" (click)="openCreateProducto()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Nuevo Producto
+    </button>
+  } @else {
+    <button type="button" class="primary-btn" (click)="openCreateMovimiento()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Registrar Movimiento
+    </button>
+  }
+</div>
+
+<div class="summary-row">
+  <div class="summary-card">
+    <div class="label">Productos activos</div>
+    <div class="value">{{ productosActivos }}</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Unidades en stock</div>
+    <div class="value">{{ unidadesEnStock }}</div>
+  </div>
+  <div class="summary-card warn">
+    <div class="label">Stock bajo</div>
+    <div class="value">{{ productosStockBajo }}</div>
+  </div>
+  <div class="summary-card danger">
+    <div class="label">Agotados</div>
+    <div class="value">{{ productosAgotados }}</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button type="button" [class.active]="activeTab === 'productos'" (click)="setTab('productos')">Productos</button>
+  <button type="button" [class.active]="activeTab === 'movimientos'" (click)="setTab('movimientos')">Movimientos</button>
+</div>
+
+@if (errorMsg) {
+  <div class="alert">{{ errorMsg }}</div>
+}
+
+<div class="toolbar">
+  <app-search-bar
+    [placeholder]="activeTab === 'productos' ? 'Buscar producto...' : 'Buscar por producto o referencia...'"
+    [value]="searchText"
+    (valueChange)="onSearchChange($event)"
+  />
+  @if (activeTab === 'productos') {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todas las categorías</option>
+      <option value="ATAUDES">Ataúdes</option>
+      <option value="URNAS">Urnas</option>
+      <option value="INSUMOS">Insumos</option>
+    </select>
+  } @else {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los movimientos</option>
+      <option value="ENTRADA">Entradas</option>
+      <option value="SALIDA">Salidas</option>
+    </select>
+  }
+</div>
+
+<!-- ===== Productos ===== -->
+@if (activeTab === 'productos') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (productosFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron productos con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>Precio</th>
+            <th>Stock</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of productosFiltrados; track item.idProducto) {
+            <tr>
+              <td class="name-cell">{{ item.nombre }}</td>
+              <td>{{ item.categoria }}</td>
+              <td>S/ {{ item.precio | number: '1.2-2' }}</td>
+              <td>
+                <span class="stock" [class]="estadoStock(item.stock)">{{ item.stock }} uds.</span>
+              </td>
+              <td>
+                <span class="badge" [class]="'stock-' + estadoStock(item.stock)">
+                  {{ estadoStock(item.stock) === 'out' ? 'Agotado' : estadoStock(item.stock) === 'low' ? 'Stock bajo' : 'Disponible' }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" (click)="openEditProducto(item)" aria-label="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+                <button type="button" class="icon-btn danger" (click)="confirmDeleteProducto(item)" aria-label="Eliminar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Movimientos ===== -->
+@if (activeTab === 'movimientos') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (movimientosFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron movimientos con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Tipo</th>
+            <th>Cantidad</th>
+            <th>Referencia</th>
+            <th>Fecha</th>
+            <th>Responsable</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of movimientosFiltrados; track item.idMovimiento) {
+            <tr>
+              <td class="name-cell">{{ productoDe(item.idProducto)?.nombre || ('Producto #' + item.idProducto) }}</td>
+              <td>
+                <span class="move-tag" [class]="item.tipoMovimiento.toLowerCase()">
+                  {{ item.tipoMovimiento === 'ENTRADA' ? 'Entrada' : 'Salida' }}
+                </span>
+              </td>
+              <td>{{ item.tipoMovimiento === 'ENTRADA' ? '+' : '-' }}{{ item.cantidad }}</td>
+              <td>
+                @if (difuntoDeServicio(item.idServicio); as d) {
+                  {{ d.nombres }} {{ d.apellidos }}
+                } @else if (item.proveedor) {
+                  <span class="muted">{{ item.proveedor }}</span>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+              <td>{{ item.fecha ? (item.fecha | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td>{{ personalDe(item.idPersonal) ? (personalDe(item.idPersonal)!.nombres + ' ' + personalDe(item.idPersonal)!.apellidos) : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Modal Producto ===== -->
+<app-modal [open]="productoModalOpen" [title]="editingProductoId ? 'Editar producto' : 'Nuevo producto'" (closed)="closeProductoModal()">
+  <form [formGroup]="productoForm" (ngSubmit)="submitProducto()" novalidate class="inventario-form">
+    <div class="grid-2">
+      <div class="field">
+        <label for="nombreProducto">Nombre</label>
+        <input id="nombreProducto" type="text" formControlName="nombre" placeholder="Ataúd Clásico Roble" />
+      </div>
+      <div class="field">
+        <label for="categoria">Categoría</label>
+        <select id="categoria" formControlName="categoria">
+          <option value="ATAUDES">Ataúdes</option>
+          <option value="URNAS">Urnas</option>
+          <option value="INSUMOS">Insumos</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="material">Material (opcional)</label>
+        <input id="material" type="text" formControlName="material" placeholder="Roble" />
+      </div>
+      <div class="field">
+        <label for="color">Color (opcional)</label>
+        <input id="color" type="text" formControlName="color" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="precio">Precio (S/)</label>
+        <input id="precio" type="number" min="0" step="0.01" formControlName="precio" />
+      </div>
+      <div class="field">
+        <label for="stock">Stock {{ editingProductoId ? '' : 'inicial' }}</label>
+        <input id="stock" type="number" min="0" formControlName="stock" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="estadoProducto">Estado</label>
+      <select id="estadoProducto" formControlName="estado">
+        <option value="DISPONIBLE">Disponible</option>
+        <option value="DESCONTINUADO">Descontinuado</option>
+      </select>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeProductoModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- ===== Modal Movimiento ===== -->
+<app-modal [open]="movimientoModalOpen" title="Registrar movimiento" (closed)="closeMovimientoModal()">
+  <form [formGroup]="movimientoForm" (ngSubmit)="submitMovimiento()" novalidate class="inventario-form">
+    <div class="grid-2">
+      <div class="field">
+        <label for="idProductoMov">Producto</label>
+        <select id="idProductoMov" formControlName="idProducto">
+          <option [ngValue]="null">Selecciona un producto...</option>
+          @for (p of productos; track p.idProducto) {
+            <option [ngValue]="p.idProducto">{{ p.nombre }} (stock: {{ p.stock }})</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="tipoMovimiento">Tipo</label>
+        <select id="tipoMovimiento" formControlName="tipoMovimiento">
+          <option value="SALIDA">Salida</option>
+          <option value="ENTRADA">Entrada</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="cantidad">Cantidad</label>
+        <input id="cantidad" type="number" min="1" formControlName="cantidad" />
+      </div>
+      <div class="field">
+        <label for="fechaMov">Fecha (opcional)</label>
+        <input id="fechaMov" type="datetime-local" formControlName="fecha" />
+      </div>
+    </div>
+
+    @if (movimientoForm.controls.tipoMovimiento.value === 'SALIDA') {
+      <div class="field cliente-field">
+        <label for="difuntoQueryMov">Difunto asociado (opcional)</label>
+        <input
+          id="difuntoQueryMov"
+          type="text"
+          [value]="difuntoQuery"
+          (input)="onDifuntoQueryChange($any($event.target).value)"
+          (focus)="difuntoDropdownOpen = true"
+          (blur)="onDifuntoBlur()"
+          placeholder="Buscar difunto por nombre o DNI..."
+          autocomplete="off"
+        />
+        @if (difuntoDropdownOpen && filteredDifuntos.length > 0) {
+          <ul class="cliente-dropdown">
+            @for (d of filteredDifuntos; track d.idDifunto) {
+              <li (click)="selectDifunto(d)">
+                <span class="cliente-nombre">{{ d.nombres }} {{ d.apellidos }}</span>
+                <span class="cliente-dni">DNI {{ d.dni || '—' }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    } @else {
+      <div class="field">
+        <label for="proveedor">Proveedor (opcional)</label>
+        <input id="proveedor" type="text" formControlName="proveedor" placeholder="Maderas del Norte" />
+      </div>
+    }
+
+    <div class="field">
+      <label for="idPersonalMov">Responsable (opcional)</label>
+      <select id="idPersonalMov" formControlName="idPersonal">
+        <option [ngValue]="null">Sin especificar</option>
+        @for (p of personal; track p.idPersonal) {
+          <option [ngValue]="p.idPersonal">{{ p.nombres }} {{ p.apellidos }}</option>
+        }
+      </select>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeMovimientoModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Registrar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- ===== Confirmación de eliminación ===== -->
+<app-modal [open]="deletingProducto !== null" title="Eliminar producto" (closed)="cancelDeleteProducto()">
+  @if (deletingProducto) {
+    <p class="confirm-text">¿Seguro que deseas eliminar <strong>{{ deletingProducto.nombre }}</strong>? Esta acción marcará el producto como inactivo.</p>
+  }
+  <div class="form-actions">
+    <button type="button" class="secondary-btn" (click)="cancelDeleteProducto()">Cancelar</button>
+    <button type="button" class="danger-btn" (click)="eliminarProducto()">Eliminar</button>
+  </div>
+</app-modal>
+
+<app-success-modal [open]="successOpen" [message]="successMessage" (closed)="successOpen = false" />

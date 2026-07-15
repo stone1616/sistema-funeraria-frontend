@@ -1,0 +1,35 @@
+import { Component } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { LoginService } from '../../../features/login/login.service';
+
+interface NavItem {
+  label: string;
+  icon: string;
+  path?: string;
+  enabled: boolean;
+}
+
+@Component({
+  selector: 'app-side-bar',
+  imports: [RouterLink, RouterLinkActive],
+  templateUrl: './side-bar.html',
+  styleUrl: './side-bar.css',
+})
+export class SideBar {
+  constructor(private loginService: LoginService, private router: Router) {}
+
+  logout() {
+    this.loginService.logout();
+    this.router.navigate(['/login']);
+  }
+
+  readonly navItems: NavItem[] = [
+    { label: 'Dashboard', icon: 'home', path: '/dashboard', enabled: true },
+    { label: 'Gestión de Clientes', icon: 'users', path: '/clientes', enabled: true },
+    { label: 'Servicios Funerarios', icon: 'flower', path: '/servicios-funerarios', enabled: true },
+    { label: 'Financiera', icon: 'coin', path: '/financiera', enabled: true },
+    { label: 'Inventario', icon: 'box', path: '/inventario', enabled: true },
+    { label: 'Reportes', icon: 'chart', enabled: false },
+    { label: 'Configuración', icon: 'gear', path: '/configuracion', enabled: true },
+  ];
+}

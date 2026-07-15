@@ -1,1 +1,428 @@
-<p>serviciofunerario works!</p>
+<div class="page-header">
+  <div>
+    <h1>Gestión de Servicios Funerarios</h1>
+    <p class="subtitle">Control de salas, destino final y vehículos asignados a cada servicio.</p>
+  </div>
+  @if (activeTab === 'velaciones') {
+    <button type="button" class="primary-btn" (click)="openCreateVelacion()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Nueva Velación
+    </button>
+  } @else if (activeTab === 'destino') {
+    <button type="button" class="primary-btn" (click)="openCreateDestino()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Nuevo Destino Final
+    </button>
+  } @else {
+    <button type="button" class="primary-btn" (click)="openCreateVehiculo()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      Nuevo Vehículo
+    </button>
+  }
+</div>
+
+<div class="tabs">
+  <button type="button" [class.active]="activeTab === 'velaciones'" (click)="setTab('velaciones')">Velaciones</button>
+  <button type="button" [class.active]="activeTab === 'destino'" (click)="setTab('destino')">Destino Final</button>
+  <button type="button" [class.active]="activeTab === 'vehiculos'" (click)="setTab('vehiculos')">Vehículos</button>
+</div>
+
+@if (errorMsg) {
+  <div class="alert">{{ errorMsg }}</div>
+}
+
+<div class="toolbar">
+  <app-search-bar
+    [placeholder]="activeTab === 'velaciones' ? 'Buscar por difunto o sala...' : activeTab === 'destino' ? 'Buscar por difunto o cementerio/crematorio...' : 'Buscar por placa, marca o modelo...'"
+    [value]="searchText"
+    (valueChange)="onSearchChange($event)"
+  />
+  @if (activeTab === 'velaciones') {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los estados</option>
+      <option value="EN_CURSO">En curso</option>
+      <option value="RESERVADA">Reservada</option>
+      <option value="FINALIZADA">Finalizada</option>
+    </select>
+  } @else if (activeTab === 'destino') {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los tipos</option>
+      <option value="INHUMACION">Inhumación</option>
+      <option value="CREMACION">Cremación</option>
+    </select>
+  } @else {
+    <select class="filter-select" [value]="filterValue" (change)="onFilterChange($any($event.target).value)">
+      <option value="todos">Todos los estados</option>
+      <option value="DISPONIBLE">Disponible</option>
+      <option value="EN_USO">En uso</option>
+      <option value="MANTENIMIENTO">Mantenimiento</option>
+    </select>
+  }
+</div>
+
+<!-- ===== Velaciones ===== -->
+@if (activeTab === 'velaciones') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (velacionesFiltradas.length === 0) {
+      <div class="empty-state">No se encontraron velaciones con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Difunto</th>
+            <th>Sala</th>
+            <th>Inicio</th>
+            <th>Fin</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of velacionesFiltradas; track item.idReserva) {
+            <tr>
+              <td class="name-cell">{{ nombreDifuntoDeServicio(item.idServicio) }}</td>
+              <td>{{ salaDe(item.idSala)?.nombreSala || ('Sala #' + item.idSala) }}</td>
+              <td>{{ item.fechaInicio ? (item.fechaInicio | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td>{{ item.fechaFin ? (item.fechaFin | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td>
+                <span class="badge" [class]="'estado-' + item.estado.toLowerCase()">
+                  {{ item.estado === 'EN_CURSO' ? 'En curso' : item.estado === 'RESERVADA' ? 'Reservada' : 'Finalizada' }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" (click)="openEditVelacion(item)" aria-label="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+                <button type="button" class="icon-btn danger" (click)="confirmDeleteVelacion(item)" aria-label="Eliminar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Destino Final ===== -->
+@if (activeTab === 'destino') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (destinosFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron registros con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Difunto</th>
+            <th>Tipo</th>
+            <th>Cementerio / Crematorio</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of destinosFiltrados; track item.idDestino) {
+            <tr>
+              <td class="name-cell">{{ nombreDifuntoDeServicio(item.idServicio) }}</td>
+              <td>
+                <span class="type-tag" [class]="item.tipo.toLowerCase()">
+                  {{ item.tipo === 'CREMACION' ? 'Cremación' : 'Inhumación' }}
+                </span>
+              </td>
+              <td>{{ item.cementerioCrematorio || '—' }}</td>
+              <td>{{ item.fechaDestino ? (item.fechaDestino | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td>{{ item.estado }}</td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" (click)="openEditDestino(item)" aria-label="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+                <button type="button" class="icon-btn danger" (click)="confirmDeleteDestino(item)" aria-label="Eliminar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Vehículos ===== -->
+@if (activeTab === 'vehiculos') {
+  <div class="table-card">
+    @if (loading) {
+      <div class="empty-state">Cargando…</div>
+    } @else if (vehiculosFiltrados.length === 0) {
+      <div class="empty-state">No se encontraron vehículos con esos criterios.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Vehículo</th>
+            <th>Capacidad</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of vehiculosFiltrados; track item.idVehiculo) {
+            <tr>
+              <td class="name-cell">
+                <div class="full-name">{{ item.placa }}</div>
+                <div class="sub">{{ item.marca }} {{ item.modelo }}</div>
+              </td>
+              <td>{{ item.capacidad || '—' }}</td>
+              <td>
+                <span class="badge" [class]="'estado-' + item.estado.toLowerCase()">
+                  {{ item.estado === 'DISPONIBLE' ? 'Disponible' : item.estado === 'EN_USO' ? 'En uso' : 'Mantenimiento' }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" (click)="openEditVehiculo(item)" aria-label="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- ===== Modal Velación ===== -->
+<app-modal [open]="velacionModalOpen" [title]="editingVelacionId ? 'Editar velación' : 'Nueva velación'" (closed)="closeVelacionModal()">
+  <form [formGroup]="velacionForm" (ngSubmit)="submitVelacion()" novalidate class="servicio-form">
+    <div class="field cliente-field">
+      <label for="difuntoQueryVel">Difunto</label>
+      <input
+        id="difuntoQueryVel"
+        type="text"
+        [value]="difuntoQuery"
+        (input)="onDifuntoQueryChange($any($event.target).value)"
+        (focus)="difuntoDropdownOpen = true"
+        (blur)="onDifuntoBlur()"
+        placeholder="Buscar difunto por nombre o DNI..."
+        autocomplete="off"
+      />
+      @if (difuntoDropdownOpen && filteredDifuntos.length > 0) {
+        <ul class="cliente-dropdown">
+          @for (d of filteredDifuntos; track d.idDifunto) {
+            <li (click)="selectDifunto(d)">
+              <span class="cliente-nombre">{{ d.nombres }} {{ d.apellidos }}</span>
+              <span class="cliente-dni">DNI {{ d.dni || '—' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="mode-toggle">
+      <button type="button" [class.active]="salaMode === 'existente'" (click)="setSalaMode('existente')">Sala existente</button>
+      <button type="button" [class.active]="salaMode === 'nueva'" (click)="setSalaMode('nueva')">Registrar nueva sala</button>
+    </div>
+
+    @if (salaMode === 'existente') {
+      <div class="field">
+        <label for="idSala">Sala</label>
+        <select id="idSala" formControlName="idSala">
+          <option [ngValue]="null">Selecciona una sala...</option>
+          @for (s of salas; track s.idSala) {
+            <option [ngValue]="s.idSala">{{ s.nombreSala }} (capacidad {{ s.capacidad }})</option>
+          }
+        </select>
+      </div>
+    } @else {
+      <div class="grid-2">
+        <div class="field">
+          <label for="salaNombre">Nombre de la sala</label>
+          <input id="salaNombre" type="text" formControlName="salaNombre" placeholder="Sala 3" />
+        </div>
+        <div class="field">
+          <label for="salaCapacidad">Capacidad</label>
+          <input id="salaCapacidad" type="number" min="1" formControlName="salaCapacidad" placeholder="30" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="salaUbicacion">Ubicación (opcional)</label>
+        <input id="salaUbicacion" type="text" formControlName="salaUbicacion" placeholder="Primer piso" />
+      </div>
+    }
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="fechaInicio">Inicio</label>
+        <input id="fechaInicio" type="datetime-local" formControlName="fechaInicio" />
+      </div>
+      <div class="field">
+        <label for="fechaFin">Fin (opcional)</label>
+        <input id="fechaFin" type="datetime-local" formControlName="fechaFin" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="estadoVelacion">Estado</label>
+      <select id="estadoVelacion" formControlName="estado">
+        <option value="RESERVADA">Reservada</option>
+        <option value="EN_CURSO">En curso</option>
+        <option value="FINALIZADA">Finalizada</option>
+      </select>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeVelacionModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- ===== Modal Destino Final ===== -->
+<app-modal [open]="destinoModalOpen" [title]="editingDestinoId ? 'Editar destino final' : 'Nuevo destino final'" (closed)="closeDestinoModal()">
+  <form [formGroup]="destinoForm" (ngSubmit)="submitDestino()" novalidate class="servicio-form">
+    <div class="field cliente-field">
+      <label for="difuntoQueryDest">Difunto</label>
+      <input
+        id="difuntoQueryDest"
+        type="text"
+        [value]="difuntoQuery"
+        (input)="onDifuntoQueryChange($any($event.target).value)"
+        (focus)="difuntoDropdownOpen = true"
+        (blur)="onDifuntoBlur()"
+        placeholder="Buscar difunto por nombre o DNI..."
+        autocomplete="off"
+      />
+      @if (difuntoDropdownOpen && filteredDifuntos.length > 0) {
+        <ul class="cliente-dropdown">
+          @for (d of filteredDifuntos; track d.idDifunto) {
+            <li (click)="selectDifunto(d)">
+              <span class="cliente-nombre">{{ d.nombres }} {{ d.apellidos }}</span>
+              <span class="cliente-dni">DNI {{ d.dni || '—' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="tipoDestino">Tipo</label>
+        <select id="tipoDestino" formControlName="tipo">
+          <option value="INHUMACION">Inhumación</option>
+          <option value="CREMACION">Cremación</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fechaDestino">Fecha</label>
+        <input id="fechaDestino" type="datetime-local" formControlName="fechaDestino" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="cementerioCrematorio">Cementerio / Crematorio</label>
+      <input id="cementerioCrematorio" type="text" formControlName="cementerioCrematorio" placeholder="Cementerio Jardines de la Paz" />
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="panteonLoteNicho">Panteón / Lote / Nicho (opcional)</label>
+        <input id="panteonLoteNicho" type="text" formControlName="panteonLoteNicho" />
+      </div>
+      <div class="field">
+        <label for="numeroUrna">Número de urna (opcional)</label>
+        <input id="numeroUrna" type="text" formControlName="numeroUrna" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="estadoDestino">Estado</label>
+      <select id="estadoDestino" formControlName="estado">
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="COMPLETADO">Completado</option>
+      </select>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeDestinoModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- ===== Modal Vehículo ===== -->
+<app-modal [open]="vehiculoModalOpen" [title]="editingVehiculoId ? 'Editar vehículo' : 'Nuevo vehículo'" (closed)="closeVehiculoModal()">
+  <form [formGroup]="vehiculoForm" (ngSubmit)="submitVehiculo()" novalidate class="servicio-form">
+    <div class="grid-2">
+      <div class="field">
+        <label for="placa">Placa</label>
+        <input id="placa" type="text" formControlName="placa" placeholder="ABC-123" />
+      </div>
+      <div class="field">
+        <label for="capacidadVeh">Capacidad (opcional)</label>
+        <input id="capacidadVeh" type="number" min="1" formControlName="capacidad" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="marca">Marca (opcional)</label>
+        <input id="marca" type="text" formControlName="marca" placeholder="Mercedes" />
+      </div>
+      <div class="field">
+        <label for="modelo">Modelo (opcional)</label>
+        <input id="modelo" type="text" formControlName="modelo" placeholder="Sprinter" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="estadoVeh">Estado</label>
+      <select id="estadoVeh" formControlName="estado">
+        <option value="DISPONIBLE">Disponible</option>
+        <option value="EN_USO">En uso</option>
+        <option value="MANTENIMIENTO">Mantenimiento</option>
+      </select>
+    </div>
+
+    @if (formError) {
+      <div class="alert form-alert">{{ formError }}</div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" (click)="closeVehiculoModal()">Cancelar</button>
+      <button type="submit" class="primary-btn" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-modal>
+
+<!-- ===== Confirmaciones de eliminación ===== -->
+<app-modal [open]="deletingVelacion !== null" title="Eliminar velación" (closed)="cancelDeleteVelacion()">
+  <p class="confirm-text">¿Seguro que deseas eliminar esta velación?</p>
+  <div class="form-actions">
+    <button type="button" class="secondary-btn" (click)="cancelDeleteVelacion()">Cancelar</button>
+    <button type="button" class="danger-btn" (click)="eliminarVelacion()">Eliminar</button>
+  </div>
+</app-modal>
+
+<app-modal [open]="deletingDestino !== null" title="Eliminar destino final" (closed)="cancelDeleteDestino()">
+  <p class="confirm-text">¿Seguro que deseas eliminar este destino final?</p>
+  <div class="form-actions">
+    <button type="button" class="secondary-btn" (click)="cancelDeleteDestino()">Cancelar</button>
+    <button type="button" class="danger-btn" (click)="eliminarDestino()">Eliminar</button>
+  </div>
+</app-modal>
+
+<app-success-modal [open]="successOpen" [message]="successMessage" (closed)="successOpen = false" />
