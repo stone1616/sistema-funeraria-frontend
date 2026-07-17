@@ -303,9 +303,16 @@ tr:last-child td { border-bottom: none; }
   background: #fff;
 }
 
+.field input.ng-invalid.ng-touched,
+.field select.ng-invalid.ng-touched {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(180, 73, 55, 0.12);
+}
+
 .error-msg {
   font-size: 11.5px;
   color: var(--danger);
+  line-height: 1.45;
 }
 
 .cliente-field { position: relative; }

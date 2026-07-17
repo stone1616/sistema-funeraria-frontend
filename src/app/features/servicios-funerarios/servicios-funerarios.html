@@ -243,7 +243,10 @@
       <div class="grid-2">
         <div class="field">
           <label for="salaNombre">Nombre de la sala</label>
-          <input id="salaNombre" type="text" formControlName="salaNombre" placeholder="Sala 3" />
+          <input id="salaNombre" type="text" formControlName="salaNombre" placeholder="Sala 3" autocapitalize="words" maxlength="80" (input)="refreshFieldValidation(velacionForm.get('salaNombre'))" />
+          @if (showFieldError(velacionForm.get('salaNombre'))) {
+            <div class="error-msg">{{ getFieldError(velacionForm.get('salaNombre'), 'El nombre de la sala es obligatorio.') }}</div>
+          }
         </div>
         <div class="field">
           <label for="salaCapacidad">Capacidad</label>
@@ -252,7 +255,10 @@
       </div>
       <div class="field">
         <label for="salaUbicacion">Ubicación (opcional)</label>
-        <input id="salaUbicacion" type="text" formControlName="salaUbicacion" placeholder="Primer piso" />
+        <input id="salaUbicacion" type="text" formControlName="salaUbicacion" placeholder="Primer piso" autocapitalize="words" maxlength="80" (input)="refreshFieldValidation(velacionForm.get('salaUbicacion'))" />
+        @if (showFieldError(velacionForm.get('salaUbicacion'))) {
+          <div class="error-msg">{{ getFieldError(velacionForm.get('salaUbicacion'), 'La ubicación solo puede contener letras y números.') }}</div>
+        }
       </div>
     }
 
@@ -330,17 +336,26 @@
 
     <div class="field">
       <label for="cementerioCrematorio">Cementerio / Crematorio</label>
-      <input id="cementerioCrematorio" type="text" formControlName="cementerioCrematorio" placeholder="Cementerio Jardines de la Paz" />
+      <input id="cementerioCrematorio" type="text" formControlName="cementerioCrematorio" placeholder="Cementerio Jardines de la Paz" autocapitalize="words" maxlength="120" (input)="refreshFieldValidation(destinoForm.get('cementerioCrematorio'))" />
+      @if (showFieldError(destinoForm.get('cementerioCrematorio'))) {
+        <div class="error-msg">{{ getFieldError(destinoForm.get('cementerioCrematorio'), 'El cementerio o crematorio es obligatorio.') }}</div>
+      }
     </div>
 
     <div class="grid-2">
       <div class="field">
         <label for="panteonLoteNicho">Panteón / Lote / Nicho (opcional)</label>
-        <input id="panteonLoteNicho" type="text" formControlName="panteonLoteNicho" />
+        <input id="panteonLoteNicho" type="text" formControlName="panteonLoteNicho" autocapitalize="words" maxlength="80" (input)="refreshFieldValidation(destinoForm.get('panteonLoteNicho'))" />
+        @if (showFieldError(destinoForm.get('panteonLoteNicho'))) {
+          <div class="error-msg">{{ getFieldError(destinoForm.get('panteonLoteNicho'), 'Solo se permiten letras, números y guiones.') }}</div>
+        }
       </div>
       <div class="field">
         <label for="numeroUrna">Número de urna (opcional)</label>
-        <input id="numeroUrna" type="text" formControlName="numeroUrna" />
+        <input id="numeroUrna" type="text" formControlName="numeroUrna" maxlength="40" (input)="refreshFieldValidation(destinoForm.get('numeroUrna'))" />
+        @if (showFieldError(destinoForm.get('numeroUrna'))) {
+          <div class="error-msg">{{ getFieldError(destinoForm.get('numeroUrna'), 'Solo se permiten letras, números y guiones.') }}</div>
+        }
       </div>
     </div>
 
@@ -369,7 +384,10 @@
     <div class="grid-2">
       <div class="field">
         <label for="placa">Placa</label>
-        <input id="placa" type="text" formControlName="placa" placeholder="ABC-123" />
+        <input id="placa" type="text" formControlName="placa" placeholder="ABC-123" maxlength="12" (input)="refreshFieldValidation(vehiculoForm.get('placa'))" />
+        @if (showFieldError(vehiculoForm.get('placa'))) {
+          <div class="error-msg">{{ getFieldError(vehiculoForm.get('placa'), 'La placa es obligatoria.') }}</div>
+        }
       </div>
       <div class="field">
         <label for="capacidadVeh">Capacidad (opcional)</label>
@@ -380,11 +398,17 @@
     <div class="grid-2">
       <div class="field">
         <label for="marca">Marca (opcional)</label>
-        <input id="marca" type="text" formControlName="marca" placeholder="Mercedes" />
+        <input id="marca" type="text" formControlName="marca" placeholder="Mercedes" autocapitalize="words" maxlength="80" (input)="refreshFieldValidation(vehiculoForm.get('marca'))" />
+        @if (showFieldError(vehiculoForm.get('marca'))) {
+          <div class="error-msg">{{ getFieldError(vehiculoForm.get('marca'), 'Solo se permiten letras, números y guiones.') }}</div>
+        }
       </div>
       <div class="field">
         <label for="modelo">Modelo (opcional)</label>
-        <input id="modelo" type="text" formControlName="modelo" placeholder="Sprinter" />
+        <input id="modelo" type="text" formControlName="modelo" placeholder="Sprinter" autocapitalize="words" maxlength="80" (input)="refreshFieldValidation(vehiculoForm.get('modelo'))" />
+        @if (showFieldError(vehiculoForm.get('modelo'))) {
+          <div class="error-msg">{{ getFieldError(vehiculoForm.get('modelo'), 'Solo se permiten letras, números y guiones.') }}</div>
+        }
       </div>
     </div>
 

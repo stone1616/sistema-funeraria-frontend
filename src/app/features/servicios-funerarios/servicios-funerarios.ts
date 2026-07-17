@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -17,6 +17,7 @@ import { SalaListItem } from './sala.model';
 import { VehiculoService } from './vehiculo.service';
 import { VehiculoListItem } from './vehiculo.model';
 import { ReservaSalaService } from './reserva-sala.service';
+import { sanitizeSpanishText } from './spanish-text.validator';
 import { EstadoVelacion, ReservaSalaListItem } from './reserva-sala.model';
 import { DestinoFinalService } from './destino-final.service';
 import { DestinoFinalListItem, TipoDestino } from './destino-final.model';
@@ -47,6 +48,13 @@ export class ServiciosFunerarios implements OnInit {
 
   saving = false;
   formError = '';
+  formSubmitted = false;
+
+  private readonly spanishTextValidator = (control: AbstractControl): ValidationErrors | null => {
+    const value = `${control.value ?? ''}`.trim();
+    if (!value) return null;
+    return /^[\p{L}\p{M}\d\s'’\-]+$/u.test(value) ? null : { invalidSpanishText: true };
+  };
 
   // --- Difunto picker (compartido entre modales, solo uno abierto a la vez) ---
   difuntoQuery = '';
@@ -60,9 +68,9 @@ export class ServiciosFunerarios implements OnInit {
   velacionForm = new FormGroup({
     idDifunto: new FormControl<number | null>(null, [Validators.required]),
     idSala: new FormControl<number | null>(null),
-    salaNombre: new FormControl(''),
+    salaNombre: new FormControl('', [Validators.required, this.spanishTextValidator]),
     salaCapacidad: new FormControl<number | null>(null),
-    salaUbicacion: new FormControl(''),
+    salaUbicacion: new FormControl('', [this.spanishTextValidator]),
     fechaInicio: new FormControl('', [Validators.required]),
     fechaFin: new FormControl(''),
     estado: new FormControl<EstadoVelacion>('RESERVADA', [Validators.required]),
@@ -74,9 +82,9 @@ export class ServiciosFunerarios implements OnInit {
   destinoForm = new FormGroup({
     idDifunto: new FormControl<number | null>(null, [Validators.required]),
     tipo: new FormControl<TipoDestino>('INHUMACION', [Validators.required]),
-    cementerioCrematorio: new FormControl(''),
-    panteonLoteNicho: new FormControl(''),
-    numeroUrna: new FormControl(''),
+    cementerioCrematorio: new FormControl('', [Validators.required, this.spanishTextValidator]),
+    panteonLoteNicho: new FormControl('', [this.spanishTextValidator]),
+    numeroUrna: new FormControl('', [this.spanishTextValidator]),
     fechaDestino: new FormControl(''),
     estado: new FormControl('PENDIENTE', [Validators.required]),
   });
@@ -85,9 +93,9 @@ export class ServiciosFunerarios implements OnInit {
   vehiculoModalOpen = false;
   editingVehiculoId: number | null = null;
   vehiculoForm = new FormGroup({
-    placa: new FormControl('', [Validators.required]),
-    marca: new FormControl(''),
-    modelo: new FormControl(''),
+    placa: new FormControl('', [Validators.required, this.spanishTextValidator]),
+    marca: new FormControl('', [this.spanishTextValidator]),
+    modelo: new FormControl('', [this.spanishTextValidator]),
     capacidad: new FormControl<number | null>(null),
     estado: new FormControl('DISPONIBLE', [Validators.required]),
   });
@@ -149,6 +157,12 @@ export class ServiciosFunerarios implements OnInit {
   }
 
   onSearchChange(value: string) {
+    const invalidCharacters = /[^\p{L}\p{M}\d\s'’\-]/u;
+    if (value && invalidCharacters.test(value)) {
+      window.alert('Solo se permiten letras del español, números, espacios, apostrofes y guiones.');
+      return;
+    }
+
     this.searchText = value;
   }
 
@@ -219,6 +233,23 @@ export class ServiciosFunerarios implements OnInit {
       .slice(0, 8);
   }
 
+  getFieldError(control: AbstractControl | null, requiredMessage: string): string {
+    if (!control || (!control.touched && !control.dirty && !this.formSubmitted)) return '';
+    if (control.hasError('required')) return requiredMessage;
+    if (control.hasError('invalidSpanishText')) return 'Solo se permiten letras, números, espacios, apostrofes y guiones.';
+    return '';
+  }
+
+  showFieldError(control: AbstractControl | null): boolean {
+    return !!control && (control.invalid && (control.touched || control.dirty || this.formSubmitted));
+  }
+
+  refreshFieldValidation(control: AbstractControl | null): void {
+    if (!control) return;
+    control.markAsTouched();
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
   onDifuntoQueryChange(value: string) {
     this.difuntoQuery = value;
     this.difuntoDropdownOpen = true;
@@ -268,6 +299,7 @@ export class ServiciosFunerarios implements OnInit {
   openCreateVelacion() {
     this.editingVelacionId = null;
     this.formError = '';
+    this.formSubmitted = false;
     this.salaMode = 'existente';
     this.velacionForm.reset({
       idDifunto: null,
@@ -286,6 +318,7 @@ export class ServiciosFunerarios implements OnInit {
 
   openEditVelacion(item: ReservaSalaListItem) {
     this.formError = '';
+    this.formSubmitted = false;
     this.editingVelacionId = item.idReserva;
     this.salaMode = 'existente';
     this.velacionForm.reset({
@@ -309,10 +342,12 @@ export class ServiciosFunerarios implements OnInit {
   closeVelacionModal() {
     this.velacionModalOpen = false;
     this.difuntoDropdownOpen = false;
+    this.formSubmitted = false;
   }
 
   submitVelacion() {
     this.formError = '';
+    this.formSubmitted = true;
 
     const idDifuntoInvalido = this.velacionForm.controls.idDifunto.invalid;
     const fechaInvalida = this.velacionForm.controls.fechaInicio.invalid;
@@ -334,9 +369,9 @@ export class ServiciosFunerarios implements OnInit {
     if (this.salaMode === 'nueva') {
       this.salaService
         .crear({
-          nombreSala: v.salaNombre!.trim(),
+          nombreSala: sanitizeSpanishText(v.salaNombre || ''),
           capacidad: v.salaCapacidad!,
-          ubicacion: v.salaUbicacion ? v.salaUbicacion.trim() : null,
+          ubicacion: sanitizeSpanishText(v.salaUbicacion || '') || null,
           estado: 'DISPONIBLE',
         })
         .subscribe({
@@ -407,6 +442,7 @@ export class ServiciosFunerarios implements OnInit {
   openCreateDestino() {
     this.editingDestinoId = null;
     this.formError = '';
+    this.formSubmitted = false;
     this.destinoForm.reset({
       idDifunto: null,
       tipo: 'INHUMACION',
@@ -423,6 +459,7 @@ export class ServiciosFunerarios implements OnInit {
 
   openEditDestino(item: DestinoFinalListItem) {
     this.formError = '';
+    this.formSubmitted = false;
     this.destinoFinalService.obtenerPorId(item.idDestino).subscribe({
       next: (res) => {
         const d: any = res.data;
@@ -454,10 +491,12 @@ export class ServiciosFunerarios implements OnInit {
   closeDestinoModal() {
     this.destinoModalOpen = false;
     this.difuntoDropdownOpen = false;
+    this.formSubmitted = false;
   }
 
   submitDestino() {
     this.formError = '';
+    this.formSubmitted = true;
 
     if (this.destinoForm.invalid) {
       this.destinoForm.markAllAsTouched();
@@ -473,9 +512,9 @@ export class ServiciosFunerarios implements OnInit {
         const request = {
           idServicio,
           tipo: v.tipo!,
-          cementerioCrematorio: v.cementerioCrematorio ? v.cementerioCrematorio.trim() : null,
-          panteonLoteNicho: v.panteonLoteNicho ? v.panteonLoteNicho.trim() : null,
-          numeroUrna: v.numeroUrna ? v.numeroUrna.trim() : null,
+          cementerioCrematorio: sanitizeSpanishText(v.cementerioCrematorio || '') || null,
+          panteonLoteNicho: sanitizeSpanishText(v.panteonLoteNicho || '') || null,
+          numeroUrna: sanitizeSpanishText(v.numeroUrna || '') || null,
           fechaDestino: v.fechaDestino || null,
           estado: v.estado!,
         };
@@ -528,6 +567,7 @@ export class ServiciosFunerarios implements OnInit {
   openCreateVehiculo() {
     this.editingVehiculoId = null;
     this.formError = '';
+    this.formSubmitted = false;
     this.vehiculoForm.reset({
       placa: '',
       marca: '',
@@ -540,6 +580,7 @@ export class ServiciosFunerarios implements OnInit {
 
   openEditVehiculo(item: VehiculoListItem) {
     this.formError = '';
+    this.formSubmitted = false;
     this.editingVehiculoId = item.idVehiculo;
     this.vehiculoForm.reset({
       placa: item.placa,
@@ -553,10 +594,12 @@ export class ServiciosFunerarios implements OnInit {
 
   closeVehiculoModal() {
     this.vehiculoModalOpen = false;
+    this.formSubmitted = false;
   }
 
   submitVehiculo() {
     this.formError = '';
+    this.formSubmitted = true;
 
     if (this.vehiculoForm.invalid) {
       this.vehiculoForm.markAllAsTouched();
@@ -565,9 +608,9 @@ export class ServiciosFunerarios implements OnInit {
 
     const v = this.vehiculoForm.getRawValue();
     const request = {
-      placa: v.placa!.trim(),
-      marca: v.marca ? v.marca.trim() : null,
-      modelo: v.modelo ? v.modelo.trim() : null,
+      placa: sanitizeSpanishText(v.placa || ''),
+      marca: sanitizeSpanishText(v.marca || '') || null,
+      modelo: sanitizeSpanishText(v.modelo || '') || null,
       capacidad: v.capacidad,
       estado: v.estado!,
     };
