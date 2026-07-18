@@ -26,7 +26,8 @@ const TELEFONO_PATTERN = /^\d{7,15}$/;
 
 const ROL_LABEL: Record<RolUsuario, string> = {
   ADMIN: 'Administrador',
-  EMPLEADO: 'Empleado',
+  ASESOR: 'Asesor',
+  COORDINADOR: 'Coordinador',
 };
 
 @Component({
@@ -93,7 +94,7 @@ export class Configuracion implements OnInit {
     personalCargo: new FormControl(''),
     email: new FormControl('', [Validators.required, Validators.email]),
     password: new FormControl('', [Validators.minLength(6)]),
-    rol: new FormControl<RolUsuario>('EMPLEADO', [Validators.required]),
+    rol: new FormControl<RolUsuario>('ASESOR', [Validators.required]),
   });
 
   constructor(
@@ -214,7 +215,7 @@ export class Configuracion implements OnInit {
       personalCargo: '',
       email: '',
       password: '',
-      rol: 'EMPLEADO',
+      rol: 'ASESOR',
     });
     this.form.controls.password.setValidators([Validators.required, Validators.minLength(6)]);
     this.form.controls.password.updateValueAndValidity();

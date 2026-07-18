@@ -229,6 +229,7 @@ tr:last-child td { border-bottom: none; }
 }
 
 .badge-gold { background: var(--gold-soft); color: #8A6E32; }
+.badge-blue { background: #E0F2FE; color: #0369A1; }
 .badge-slate { background: #ECEEF3; color: #4A5470; }
 .badge-sage { background: var(--sage-soft); color: var(--sage); }
 .badge-sin { background: #F1F0EB; color: var(--ash-soft); border: 1px solid var(--line); }

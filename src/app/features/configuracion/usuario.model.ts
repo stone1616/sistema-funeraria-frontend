@@ -1,4 +1,4 @@
-export type RolUsuario = 'ADMIN' | 'EMPLEADO';
+export type RolUsuario = 'ADMIN' | 'ASESOR' | 'COORDINADOR';
 
 export interface UsuarioListItem {
   idUsuario: number;

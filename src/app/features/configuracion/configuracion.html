@@ -26,7 +26,8 @@
     <select class="filter-select" [value]="filterRol" (change)="onFilterChange($any($event.target).value)">
       <option value="todos">Todos los roles</option>
       <option value="ADMIN">Administrador</option>
-      <option value="EMPLEADO">Empleado</option>
+      <option value="ASESOR">Asesor</option>
+      <option value="COORDINADOR">Coordinador</option>
     </select>
   </div>
 
@@ -54,7 +55,7 @@
               </td>
               <td>{{ u.email }}</td>
               <td>
-                <span class="badge" [class.badge-gold]="u.rol === 'ADMIN'" [class.badge-slate]="u.rol === 'EMPLEADO'">
+                <span class="badge" [class.badge-gold]="u.rol === 'ADMIN'" [class.badge-blue]="u.rol === 'ASESOR'" [class.badge-slate]="u.rol === 'COORDINADOR'">
                   {{ rolLabel[u.rol] }}
                 </span>
               </td>
@@ -285,8 +286,9 @@
       <div class="field">
         <label for="rol">Rol</label>
         <select id="rol" formControlName="rol">
-          <option value="EMPLEADO">Empleado</option>
           <option value="ADMIN">Administrador</option>
+          <option value="ASESOR">Asesor</option>
+          <option value="COORDINADOR">Coordinador</option>
         </select>
       </div>
       @if (!editingId) {
