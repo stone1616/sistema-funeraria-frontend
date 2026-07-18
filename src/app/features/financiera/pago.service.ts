@@ -17,4 +17,12 @@ export class PagoService {
   crear(request: PagoRequest): Observable<ApiResponse<PagoListItem>> {
     return this.http.post<ApiResponse<PagoListItem>>(this.url, request);
   }
+
+  actualizar(id: number, request: PagoRequest): Observable<ApiResponse<PagoListItem>> {
+    return this.http.put<ApiResponse<PagoListItem>>(`${this.url}/${id}`, request);
+  }
+
+  eliminar(id: number): Observable<ApiResponse<void>> {
+    return this.http.delete<ApiResponse<void>>(`${this.url}/${id}`);
+  }
 }

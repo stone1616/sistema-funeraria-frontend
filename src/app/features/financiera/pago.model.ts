@@ -1,4 +1,4 @@
-export type MetodoPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA';
+export type MetodoPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'YAPE' | 'PLIN';
 
 export interface PagoListItem {
   idPago: number;
@@ -6,6 +6,7 @@ export interface PagoListItem {
   fechaPago: string | null;
   monto: number;
   metodoPago: MetodoPago;
+  numeroRecibo: string | null;
 }
 
 export interface PagoRequest {
