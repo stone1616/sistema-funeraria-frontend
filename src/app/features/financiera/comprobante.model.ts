@@ -6,7 +6,10 @@ export interface ComprobanteListItem {
   idServicio: number;
   tipoComprobante: TipoComprobante;
   numeroComprobante: string | null;
+  ruc: string | null;
+  razonSocial: string | null;
   fechaEmision: string | null;
+  subtotal: number | null;
   igv: number | null;
   total: number;
   estado: EstadoComprobante;
