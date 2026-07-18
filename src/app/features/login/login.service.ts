@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -8,7 +8,12 @@ import { ApiResponse, LoginRequest, LoginResponse } from './login.model';
 export class LoginService {
   private readonly url = `${environment.apiUrl}/api/auth`;
 
-  constructor(private http: HttpClient) {}
+  readonly currentUserRole = signal<string | null>(null);
+
+  constructor(private http: HttpClient) {
+    const usr = this.getUsuario();
+    this.currentUserRole.set(usr ? usr.rol : null);
+  }
 
   login(request: LoginRequest): Observable<ApiResponse<LoginResponse>> {
     return this.http.post<ApiResponse<LoginResponse>>(`${this.url}/login`, request);
@@ -17,6 +22,7 @@ export class LoginService {
   saveSession(data: LoginResponse): void {
     localStorage.setItem('token', data.token);
     localStorage.setItem('usuario', JSON.stringify(data));
+    this.currentUserRole.set(data.rol);
   }
 
   getToken(): string | null {
@@ -35,5 +41,6 @@ export class LoginService {
   logout(): void {
     localStorage.removeItem('token');
     localStorage.removeItem('usuario');
+    this.currentUserRole.set(null);
   }
 }

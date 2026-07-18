@@ -17,12 +17,12 @@ export const routes: Routes = [
     component: Layout,
     canActivate: [authGuard],
     children: [
-      { path: 'dashboard', component: Dashboard },
-      { path: 'clientes', component: Difuntos },
-      { path: 'servicios-funerarios', component: ServiciosFunerarios },
-      { path: 'financiera', component: Financiera },
-      { path: 'inventario', component: Inventario },
-      { path: 'configuracion', component: Configuracion },
+      { path: 'dashboard', component: Dashboard, data: { roles: ['ADMIN', 'ASESOR', 'COORDINADOR'] } },
+      { path: 'clientes', component: Difuntos, data: { roles: ['ADMIN', 'ASESOR'] } },
+      { path: 'servicios-funerarios', component: ServiciosFunerarios, data: { roles: ['ADMIN', 'COORDINADOR'] } },
+      { path: 'financiera', component: Financiera, data: { roles: ['ADMIN', 'ASESOR'] } },
+      { path: 'inventario', component: Inventario, data: { roles: ['ADMIN', 'COORDINADOR'] } },
+      { path: 'configuracion', component: Configuracion, data: { roles: ['ADMIN'] } },
     ],
   },
 ];
